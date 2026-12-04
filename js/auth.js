@@ -1,8 +1,5 @@
 import { supabase, SITE_URL } from './config.js';
 
-/**
- * Initiates Discord OAuth sign-in redirecting back to GitHub Pages root.
- */
 export async function signInWithDiscord() {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'discord',
@@ -16,9 +13,6 @@ export async function signInWithDiscord() {
   }
 }
 
-/**
- * Signs out the current user.
- */
 export async function signOutUser() {
   const { error } = await supabase.auth.signOut();
   if (error) {
@@ -26,9 +20,6 @@ export async function signOutUser() {
   }
 }
 
-/**
- * Restores active session on initial load.
- */
 export async function restoreSession() {
   const { data, error } = await supabase.auth.getSession();
   if (error) {
@@ -38,9 +29,6 @@ export async function restoreSession() {
   return data?.session ?? null;
 }
 
-/**
- * Extracts Discord metadata from auth user and upserts into public.profiles.
- */
 export async function syncDiscordProfile(user) {
   if (!user) return null;
 

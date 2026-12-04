@@ -13,13 +13,11 @@ export class WebRTCVoiceManager {
     this.isJoined = false;
     this.isMuted = false;
 
-    // Push-to-Talk state
     this.pttEnabled = false;
     this.pttKeyCode = 'Space';
     this.pttKeyLabel = 'Space';
     this.isRebindingPtt = false;
 
-    // Peers: userId -> { pc, audioEl, gainNode, analyser, volume }
     this.peers = new Map();
     this.audioCtx = null;
     this.localAnalyser = null;
@@ -125,7 +123,6 @@ export class WebRTCVoiceManager {
     }
     this.statusDot?.classList.replace('offline', 'online');
 
-    // Subscribe to Supabase Realtime Broadcast channel voice:<campaign_id>
     this.channel = supabase.channel(`voice:${this.campaignId}`, {
       config: {
         broadcast: { self: false }
@@ -234,7 +231,6 @@ export class WebRTCVoiceManager {
     const peerId = msg.from;
 
     if (msg.type === 'join') {
-      // Existing participant initiates SDP Offer to newcomer
       const pc = this._createPeerConnection(peerId);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);

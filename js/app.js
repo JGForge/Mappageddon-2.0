@@ -18,12 +18,10 @@ class MappageddonApp {
     this.tokens = [];
     this.speakingUsers = new Set();
 
-    // DOM Screens
     this.authView = document.getElementById('auth-view');
     this.lobbyView = document.getElementById('lobby-view');
     this.vttApp = document.getElementById('vtt-app');
 
-    // Initialize Controllers
     this.canvasEngine = new VTTCanvasEngine(document.getElementById('vtt-canvas'), {
       onTokenMove: (token) => this._persistTokenPosition(token),
       onTokenDoubleClick: (token) => this._openTokenModal(token),
@@ -103,13 +101,22 @@ class MappageddonApp {
   }
 
   async _onAuthenticated(user) {
+    const isAlreadySameUser = this.user?.id === user.id;
     this.user = user;
-    this.profile = await syncDiscordProfile(user);
+
+    if (!this.profile) {
+      this.profile = await syncDiscordProfile(user);
+    }
 
     const avatarEl = document.getElementById('lobby-user-avatar');
     const nameEl = document.getElementById('lobby-user-name');
     if (avatarEl && this.profile?.avatar_url) avatarEl.src = this.profile.avatar_url;
     if (nameEl) nameEl.textContent = this.profile?.global_name || this.profile?.username || 'Adventurer';
+
+    // Preserve active VTT session across tab switches and token refreshes
+    if (this.campaign && isAlreadySameUser && !this.vttApp?.classList.contains('hidden')) {
+      return;
+    }
 
     this._showScreen('lobby');
     await this._loadUserCampaigns();
@@ -122,7 +129,6 @@ class MappageddonApp {
   }
 
   _bindGlobalEvents() {
-    // Discord Login & Logout
     document.getElementById('btn-discord-login')?.addEventListener('click', async () => {
       try {
         await signInWithDiscord();
@@ -137,7 +143,6 @@ class MappageddonApp {
 
     document.getElementById('btn-logout-lobby')?.addEventListener('click', () => signOutUser());
 
-    // Create Campaign
     document.getElementById('form-create-campaign')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('input-campaign-name').value.trim();
@@ -147,7 +152,6 @@ class MappageddonApp {
       e.target.reset();
     });
 
-    // Join Campaign via 6-char invite code
     document.getElementById('form-join-campaign')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const code = document.getElementById('input-invite-code').value.trim().toUpperCase();
@@ -159,21 +163,18 @@ class MappageddonApp {
       e.target.reset();
     });
 
-    // Return to Lobby
     document.getElementById('btn-back-lobby')?.addEventListener('click', async () => {
       await this._teardownCampaign();
       this._showScreen('lobby');
       await this._loadUserCampaigns();
     });
 
-    // Copy Invite Code
     document.getElementById('btn-copy-invite')?.addEventListener('click', () => {
       if (!this.campaign?.invite_code) return;
       navigator.clipboard?.writeText(this.campaign.invite_code);
       this.showToast(`Copied invite code: ${this.campaign.invite_code}`);
     });
 
-    // Sidebar Toggles
     document.getElementById('btn-toggle-left-sidebar')?.addEventListener('click', () => {
       document.getElementById('left-sidebar')?.classList.toggle('collapsed');
       setTimeout(() => this.canvasEngine._resizeCanvas(), 20);
@@ -184,7 +185,6 @@ class MappageddonApp {
       setTimeout(() => this.canvasEngine._resizeCanvas(), 20);
     });
 
-    // VTT Canvas Toolbar Tools
     document.querySelectorAll('#vtt-toolbar .tool-btn[data-tool]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#vtt-toolbar .tool-btn[data-tool]').forEach((b) => b.classList.remove('active'));
@@ -201,7 +201,6 @@ class MappageddonApp {
     document.getElementById('btn-fog-clear')?.addEventListener('click', () => this.canvasEngine.clearAllFog());
     document.getElementById('btn-zoom-reset')?.addEventListener('click', () => this.canvasEngine.resetCamera());
 
-    // DM Grid Type Switch
     document.getElementById('select-grid-type')?.addEventListener('change', async (e) => {
       if (this.role !== 'dm' || !this.activeMap) return;
       const grid_type = e.target.value;
@@ -209,7 +208,6 @@ class MappageddonApp {
       await supabase.from('maps').update({ grid_type }).eq('id', this.activeMap.id);
     });
 
-    // DM Background Image Upload
     document.getElementById('input-map-bg-upload')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file || this.role !== 'dm' || !this.activeMap) return;
@@ -222,7 +220,6 @@ class MappageddonApp {
       e.target.value = '';
     });
 
-    // Active Map Switcher & New Map Modal
     document.getElementById('select-active-map')?.addEventListener('change', async (e) => {
       if (this.role !== 'dm' || !this.campaign) return;
       const nextMapId = e.target.value;
@@ -244,7 +241,6 @@ class MappageddonApp {
       document.getElementById('modal-new-map')?.classList.add('hidden');
     });
 
-    // Token Modal
     document.getElementById('btn-open-spawn-token')?.addEventListener('click', () => this._openTokenModal(null));
     document.getElementById('btn-close-token-modal')?.addEventListener('click', () => {
       document.getElementById('modal-token')?.classList.add('hidden');
@@ -260,7 +256,6 @@ class MappageddonApp {
       document.getElementById('modal-token')?.classList.add('hidden');
     });
 
-    // Quick Dice Buttons & Chat Form
     document.querySelectorAll('.dice-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const expr = btn.dataset.dice;
@@ -353,7 +348,6 @@ class MappageddonApp {
       role: 'dm'
     });
 
-    // Create default starter map
     const { data: starterMap } = await supabase
       .from('maps')
       .insert({
@@ -425,7 +419,6 @@ class MappageddonApp {
     const myMember = this.members.find((m) => m.user_id === this.user.id);
     this.role = myMember?.role || (campaign.dm_id === this.user.id ? 'dm' : 'player');
 
-    // Apply role-based UI visibility
     document.querySelectorAll('.dm-only').forEach((el) => {
       el.classList.toggle('hidden', this.role !== 'dm');
     });
@@ -763,7 +756,6 @@ class MappageddonApp {
       .eq('id', this.activeMap.id);
   }
 
-  // Realtime Event Handlers
   async _handleCampaignUpdate(updated) {
     if (!updated) return;
     const prevMapId = this.campaign?.active_map_id;
@@ -803,7 +795,6 @@ class MappageddonApp {
     this._renderTokenSidebar();
   }
 
-  // Chat & Dice Roll Engine
   async _loadChatHistory() {
     const feedEl = document.getElementById('chat-feed');
     if (!feedEl || !this.campaign) return;

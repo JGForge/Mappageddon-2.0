@@ -221,7 +221,6 @@ export class CharacterSheetController {
       </div>
 
       <div class="sheet-main-columns">
-        <!-- Abilities -->
         <div class="abilities-col">
           ${ABILITIES.map((ab) => {
             const score = Number(s.abilities[ab.key]) || 10;
@@ -238,7 +237,6 @@ export class CharacterSheetController {
           }).join('')}
         </div>
 
-        <!-- Saving Throws & Skills -->
         <div>
           <div class="sheet-box">
             <h4>Saving Throws</h4>
@@ -281,7 +279,6 @@ export class CharacterSheetController {
           </div>
         </div>
 
-        <!-- Attacks, Spell Slots & Equipment -->
         <div>
           <div class="sheet-box">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">

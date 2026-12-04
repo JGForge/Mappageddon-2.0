@@ -27,19 +27,17 @@ export class VTTCanvasEngine {
     this.bgImage = null;
     this.tokenImages = new Map();
 
-    // Camera state
     this.camera = { x: 80, y: 60, zoom: 0.65 };
 
-    // Interaction state
-    this.activeTool = 'select'; // select | pan | ruler | ping | fog-reveal | fog-hide
+    this.activeTool = 'select';
     this.mapMakerActive = false;
-    this.mmTool = 'tile'; // tile | wall | marker | erase
+    this.mmTool = 'tile';
     this.mmTerrain = 'stone';
     this.mmMarkerIcon = '🔥';
     this.fogBrushRadius = 90;
 
     this.isDragging = false;
-    this.dragMode = null; // pan | token | fog | ruler | mm-tile | mm-wall
+    this.dragMode = null;
     this.dragToken = null;
     this.dragOffset = { x: 0, y: 0 };
     this.lastMouse = { x: 0, y: 0 };
@@ -49,11 +47,9 @@ export class VTTCanvasEngine {
     this.wallDraftStart = null;
     this.pings = [];
 
-    // Offscreen fog layer
     this.fogCanvas = document.createElement('canvas');
     this.fogCtx = this.fogCanvas.getContext('2d');
     this._fogDirty = false;
-    this._fogSyncTimer = null;
 
     this._bindEvents();
     this._startRenderLoop();
@@ -242,7 +238,6 @@ export class VTTCanvasEngine {
         y: row * g + g / 2
       };
     }
-    // Hex pointy-top snap approximation
     const hexW = Math.sqrt(3) * (g * 0.58);
     const hexH = 1.5 * (g * 0.58);
     const row = Math.round(wy / hexH);
@@ -299,7 +294,6 @@ export class VTTCanvasEngine {
       const world = this.screenToWorld(e.clientX, e.clientY);
       this.lastMouse = { x: e.clientX, y: e.clientY };
 
-      // Middle click or Pan tool always pans
       if (e.button === 1 || this.activeTool === 'pan') {
         this.isDragging = true;
         this.dragMode = 'pan';
@@ -308,7 +302,6 @@ export class VTTCanvasEngine {
 
       if (e.button !== 0) return;
 
-      // Map Maker interactions (DM only)
       if (this.mapMakerActive && this.role === 'dm') {
         this._handleMapMakerDown(world);
         return;
@@ -335,7 +328,6 @@ export class VTTCanvasEngine {
         return;
       }
 
-      // Default select tool: check token hit
       const hit = this.findTokenAt(world.x, world.y);
       if (hit && this.canControlToken(hit)) {
         this.isDragging = true;
@@ -345,7 +337,6 @@ export class VTTCanvasEngine {
         return;
       }
 
-      // Empty space drag pans smoothly
       this.isDragging = true;
       this.dragMode = 'pan';
     });
@@ -489,7 +480,6 @@ export class VTTCanvasEngine {
     this.map.fog_data.enabled = true;
     const r = Number(this.fogBrushRadius) || 90;
 
-    // Avoid redundant tightly packed strokes
     const list = this.map.fog_data.revealed;
     const last = list[list.length - 1];
     if (last && last.mode === mode && Math.hypot(last.x - wx, last.y - wy) < r * 0.25) {
@@ -571,7 +561,6 @@ export class VTTCanvasEngine {
     ctx.translate(this.camera.x, this.camera.y);
     ctx.scale(this.camera.zoom, this.camera.zoom);
 
-    // Layer 1: Map Base Color & Uploaded Background Image
     ctx.fillStyle = mm.bgColor || '#141820';
     ctx.fillRect(0, 0, mapW, mapH);
 
@@ -579,7 +568,6 @@ export class VTTCanvasEngine {
       ctx.drawImage(this.bgImage, 0, 0, mapW, mapH);
     }
 
-    // Layer 2: Map Maker Terrain Tiles
     if (Array.isArray(mm.tiles)) {
       for (const tile of mm.tiles) {
         ctx.fillStyle = TERRAIN_PALETTE[tile.terrain] || '#334155';
@@ -587,14 +575,12 @@ export class VTTCanvasEngine {
       }
     }
 
-    // Layer 3: Tactical Grid (Square or Hex)
     if (this.map.grid_type === 'square') {
       this._drawSquareGrid(ctx, mapW, mapH, g, this.map.grid_color);
     } else if (this.map.grid_type === 'hex') {
       this._drawHexGrid(ctx, mapW, mapH, g, this.map.grid_color);
     }
 
-    // Layer 4: Map Maker Walls & POI Markers
     if (Array.isArray(mm.walls)) {
       ctx.strokeStyle = '#f8fafc';
       ctx.lineWidth = 6;
@@ -627,18 +613,15 @@ export class VTTCanvasEngine {
       }
     }
 
-    // Map border
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 3;
     ctx.strokeRect(0, 0, mapW, mapH);
 
-    // Layer 5: Tokens (with HP Bars, Condition Rings, Labels)
     for (const token of this.tokens) {
       if (token.hidden_from_players && this.role !== 'dm') continue;
       this._drawToken(ctx, token, g);
     }
 
-    // Layer 6: Fog of War (DM sees translucent 45% shroud; Players see opaque 100% shroud)
     if (this.map.fog_data?.enabled) {
       ctx.save();
       ctx.globalAlpha = this.role === 'dm' ? 0.45 : 1.0;
@@ -646,12 +629,10 @@ export class VTTCanvasEngine {
       ctx.restore();
     }
 
-    // Layer 7: Measurement Ruler
     if (this.rulerStart && this.rulerEnd) {
       this._drawRuler(ctx, g, this.map.grid_scale_ft || 5);
     }
 
-    // Layer 8: Animated Map Pings
     this.pings = this.pings.filter((p) => now - p.createdAt < p.duration);
     for (const ping of this.pings) {
       const progress = (now - ping.createdAt) / ping.duration;
@@ -716,7 +697,6 @@ export class VTTCanvasEngine {
 
     ctx.save();
 
-    // Condition aura ring
     if (Array.isArray(token.conditions) && token.conditions.length > 0) {
       ctx.strokeStyle = '#a855f7';
       ctx.lineWidth = 5;
@@ -727,7 +707,6 @@ export class VTTCanvasEngine {
       ctx.setLineDash([]);
     }
 
-    // Token body / portrait
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.closePath();
@@ -749,14 +728,12 @@ export class VTTCanvasEngine {
       ctx.fillText(initials, x, y);
     }
 
-    // Outer border ring
     ctx.strokeStyle = this.canControlToken(token) ? '#fbbf24' : '#e2e8f0';
     ctx.lineWidth = this.canControlToken(token) ? 3.5 : 2.5;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // HP Bar above token
     const hpMax = Math.max(1, Number(token.hp_max) || 1);
     const hpCur = Math.max(0, Math.min(hpMax, Number(token.hp_current) || 0));
     const hpRatio = hpCur / hpMax;
@@ -770,7 +747,6 @@ export class VTTCanvasEngine {
     ctx.fillStyle = hpRatio > 0.5 ? '#10b981' : hpRatio > 0.25 ? '#f59e0b' : '#ef4444';
     ctx.fillRect(barX, barY, barW * hpRatio, barH);
 
-    // Nameplate pill below token
     const label = token.name || 'Token';
     ctx.font = '600 12px Inter, sans-serif';
     const textW = ctx.measureText(label).width;
