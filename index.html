@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mappageddon 2.0 — D&D 5e Virtual Tabletop & Map Maker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- AUTH SCREEN -->
+  <section id="auth-view" class="screen-overlay">
+    <div class="auth-card">
+      <div class="brand-crest">⚔️</div>
+      <h1 class="brand-title">MAPPAGEDDON <span>2.0</span></h1>
+      <p class="brand-subtitle">Zero-Build D&amp;D 5e Virtual Tabletop, Tactical Map Maker &amp; P2P Voice Arena</p>
+      <div class="auth-features">
+        <div class="feature-pill">🗺️ Multi-Layer Tactical Grid &amp; Fog of War</div>
+        <div class="feature-pill">📜 Live 5e Sheets &amp; Automated Dice Feed</div>
+        <div class="feature-pill">🎙️ WebRTC Mesh Voice + Discord Avatars</div>
+      </div>
+      <button id="btn-discord-login" class="btn btn-discord btn-lg">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+        </svg>
+        Sign in with Discord
+      </button>
+      <p id="auth-error-msg" class="error-text hidden"></p>
+    </div>
+  </section>
+
+  <!-- CAMPAIGN LOBBY VIEW -->
+  <section id="lobby-view" class="screen-overlay hidden">
+    <div class="lobby-container">
+      <header class="lobby-header">
+        <div class="lobby-brand">
+          <span class="brand-crest-sm">⚔️</span>
+          <h2>MAPPAGEDDON <span>2.0</span></h2>
+        </div>
+        <div class="user-badge">
+          <img id="lobby-user-avatar" src="" alt="Avatar" class="avatar-sm" />
+          <span id="lobby-user-name">Adventurer</span>
+          <button id="btn-logout-lobby" class="btn btn-ghost btn-sm">Sign Out</button>
+        </div>
+      </header>
+
+      <div class="lobby-grid">
+        <div class="panel-card">
+          <h3>👑 Forge New Campaign (DM)</h3>
+          <p class="muted">Create a campaign realm, build battlemaps, control Fog of War, and invite your party.</p>
+          <form id="form-create-campaign" class="stack-form">
+            <label>
+              <span>Campaign Title</span>
+              <input type="text" id="input-campaign-name" placeholder="e.g., Curse of Strahd — Barovia" required maxlength="64" />
+            </label>
+            <label>
+              <span>Description (Optional)</span>
+              <input type="text" id="input-campaign-desc" placeholder="Friday night 5e sandbox" maxlength="160" />
+            </label>
+            <button type="submit" class="btn btn-primary">Create Campaign</button>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <h3>🎲 Join Campaign (Player)</h3>
+          <p class="muted">Enter the 6-character invite code shared by your Dungeon Master.</p>
+          <form id="form-join-campaign" class="stack-form">
+            <label>
+              <span>6-Character Invite Code</span>
+              <input type="text" id="input-invite-code" placeholder="e.g., A7K9P2" required maxlength="6" class="code-input" />
+            </label>
+            <button type="submit" class="btn btn-secondary">Join Realm</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel-card campaigns-list-card">
+        <h3>📜 Your Campaigns</h3>
+        <div id="campaign-list" class="campaign-cards-grid">
+          <p class="muted">Loading your realms...</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN VTT WORKSPACE -->
+  <div id="vtt-app" class="vtt-shell hidden">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-back-lobby" class="btn btn-ghost btn-sm" title="Return to Campaign Lobby">← Lobby</button>
+        <div class="campaign-meta">
+          <span id="active-campaign-name" class="campaign-title">Campaign</span>
+          <span id="role-badge" class="badge badge-player">PLAYER</span>
+          <button id="btn-copy-invite" class="invite-pill" title="Click to copy invite code">
+            Code: <strong id="active-invite-code">------</strong> 📋
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <!-- Map Selector -->
+        <div class="map-selector-group">
+          <label for="select-active-map" class="sr-only">Active Map</label>
+          <select id="select-active-map" class="select-compact"></select>
+          <button id="btn-new-map" class="btn btn-primary btn-sm dm-only" title="Create New Map">+ Map</button>
+          <button id="btn-toggle-mapmaker" class="btn btn-accent btn-sm dm-only" title="Toggle Map Maker Mode">🛠️ Map Maker</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-toggle-left-sidebar" class="btn btn-ghost btn-sm" title="Toggle Roster & Voice">👥 Party</button>
+        <button id="btn-toggle-sheet-modal" class="btn btn-secondary btn-sm">📜 5e Sheet</button>
+        <button id="btn-toggle-right-sidebar" class="btn btn-ghost btn-sm" title="Toggle Chat & Dice">💬 Feed</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE BODY -->
+    <div class="workspace-body">
+      <!-- LEFT SIDEBAR: PARTY, VOICE WEBRTC & TOKENS -->
+      <aside id="left-sidebar" class="sidebar sidebar-left">
+        <!-- WebRTC Voice Panel -->
+        <div class="sidebar-section voice-panel">
+          <div class="section-header">
+            <h4>🎙️ Party Voice (P2P)</h4>
+            <span id="voice-status-dot" class="status-dot offline" title="Disconnected"></span>
+          </div>
+          <div class="voice-controls">
+            <button id="btn-voice-join" class="btn btn-success btn-sm">Join Voice</button>
+            <button id="btn-voice-leave" class="btn btn-danger btn-sm hidden">Leave</button>
+            <button id="btn-voice-mute" class="btn btn-ghost btn-sm" disabled>🎤 Mute</button>
+          </div>
+          <div class="ptt-row">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-ptt-enabled" />
+              <span>Push-to-Talk</span>
+            </label>
+            <button id="btn-ptt-key" class="btn btn-xs btn-outline" title="Click to rebind PTT key">Key: <span id="ptt-key-label">Space</span></button>
+          </div>
+          <div id="ptt-hold-banner" class="ptt-banner hidden">Hold <strong id="ptt-banner-key">Space</strong> to transmit</div>
+        </div>
+
+        <!-- Party Roster with Speaking Rings & Volume Sliders -->
+        <div class="sidebar-section">
+          <div class="section-header">
+            <h4>🛡️ Adventurers</h4>
+            <span id="member-count" class="count-pill">0</span>
+          </div>
+          <ul id="party-roster-list" class="roster-list"></ul>
+        </div>
+
+        <!-- Token Manager -->
+        <div class="sidebar-section flex-grow">
+          <div class="section-header">
+            <h4>♟️ Map Tokens</h4>
+            <button id="btn-open-spawn-token" class="btn btn-primary btn-xs">+ Token</button>
+          </div>
+          <ul id="token-list" class="token-list"></ul>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: MULTI-LAYER CANVAS + FLOATING TOOLBARS -->
+      <main id="canvas-stage" class="canvas-stage">
+        <canvas id="vtt-canvas"></canvas>
+
+        <!-- Primary VTT Floating Toolbar -->
+        <div id="vtt-toolbar" class="floating-toolbar">
+          <button class="tool-btn active" data-tool="select" title="Select & Move Tokens (V)">🖱️ Select</button>
+          <button class="tool-btn" data-tool="pan" title="Pan Map (H / Middle-Drag)">✋ Pan</button>
+          <button class="tool-btn" data-tool="ruler" title="Measure Distance in Feet (R)">📏 Ruler</button>
+          <button class="tool-btn" data-tool="ping" title="Ping Map Location (P)">📍 Ping</button>
+
+          <div class="toolbar-divider dm-only"></div>
+
+          <!-- DM Fog of War Controls -->
+          <button class="tool-btn dm-only" data-tool="fog-reveal" title="Fog Brush: Reveal Area">👁️ Reveal Fog</button>
+          <button class="tool-btn dm-only" data-tool="fog-hide" title="Fog Brush: Hide Area">🌫️ Paint Fog</button>
+          <div class="toolbar-control dm-only" title="Fog Brush Radius">
+            <span>Brush</span>
+            <input type="range" id="fog-brush-size" min="20" max="260" value="90" />
+          </div>
+          <button id="btn-fog-reset" class="tool-btn dm-only" title="Cover Entire Map in Fog">🌑 Fog All</button>
+          <button id="btn-fog-clear" class="tool-btn dm-only" title="Clear All Fog">☀️ Clear Fog</button>
+
+          <div class="toolbar-divider dm-only"></div>
+
+          <!-- DM Grid & Upload Controls -->
+          <select id="select-grid-type" class="select-compact dm-only" title="Grid Geometry">
+            <option value="square">Square Grid</option>
+            <option value="hex">Hex Grid</option>
+            <option value="none">No Grid</option>
+          </select>
+          <label class="tool-btn dm-only" title="Upload Map Background Image">
+            🖼️ BG Image
+            <input type="file" id="input-map-bg-upload" accept="image/*" class="hidden" />
+          </label>
+          <button id="btn-zoom-reset" class="tool-btn" title="Reset Zoom & Center">🎯 100%</button>
+        </div>
+
+        <!-- Map Maker Floating Dock (DM Only when Map Maker active) -->
+        <div id="map-maker-dock" class="map-maker-dock hidden">
+          <div class="dock-header">
+            <strong>🛠️ Map Maker Studio</strong>
+            <div class="dock-actions">
+              <button id="btn-mm-clear" class="btn btn-xs btn-danger">Clear Layer</button>
+              <button id="btn-mm-save" class="btn btn-xs btn-success">💾 Save Map to Cloud</button>
+            </div>
+          </div>
+          <div class="dock-body">
+            <div class="dock-group">
+              <span class="dock-label">Mode:</span>
+              <button class="mm-tool-btn active" data-mm-tool="tile">🧱 Terrain Tile</button>
+              <button class="mm-tool-btn" data-mm-tool="wall">🚧 Wall Line</button>
+              <button class="mm-tool-btn" data-mm-tool="marker">🕯️ Light / POI</button>
+              <button class="mm-tool-btn" data-mm-tool="erase">🧹 Eraser</button>
+            </div>
+            <div class="dock-group">
+              <span class="dock-label">Terrain:</span>
+              <select id="mm-terrain-type" class="select-compact">
+                <option value="stone">Stone Flagstone</option>
+                <option value="grass">Verdant Grass</option>
+                <option value="water">Deep Water</option>
+                <option value="lava">Magma / Lava</option>
+                <option value="wood">Timber Planks</option>
+                <option value="sand">Desert Sand</option>
+              </select>
+              <span class="dock-label">POI Icon:</span>
+              <select id="mm-marker-icon" class="select-compact">
+                <option value="🔥">🔥 Brazier / Torch</option>
+                <option value="🚪">🚪 Doorway</option>
+                <option value="📦">📦 Chest / Loot</option>
+                <option value="⚠️">⚠️ Trap / Hazard</option>
+                <option value="⛲">⛲ Shrine / Fountain</option>
+                <option value="🪜">🪜 Stairs</option>
+              </select>
+              <label class="dock-label">
+                Canvas BG:
+                <input type="color" id="mm-bg-color" value="#141820" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD Coordinates & Zoom Readout -->
+        <div class="canvas-hud">
+          <span id="hud-zoom">100%</span>
+          <span>•</span>
+          <span id="hud-grid-info">5 ft / cell</span>
+          <span>•</span>
+          <span id="hud-coords">0, 0</span>
+        </div>
+      </main>
+
+      <!-- RIGHT SIDEBAR: LIVE CHAT & DICE ROLLER -->
+      <aside id="right-sidebar" class="sidebar sidebar-right">
+        <div class="section-header chat-header">
+          <h4>🎲 Dice &amp; Party Feed</h4>
+        </div>
+
+        <!-- Quick Dice Tray -->
+        <div class="dice-tray">
+          <button class="dice-btn" data-dice="1d4">d4</button>
+          <button class="dice-btn" data-dice="1d6">d6</button>
+          <button class="dice-btn" data-dice="1d8">d8</button>
+          <button class="dice-btn" data-dice="1d10">d10</button>
+          <button class="dice-btn" data-dice="1d12">d12</button>
+          <button class="dice-btn dice-d20" data-dice="1d20">d20</button>
+          <button class="dice-btn" data-dice="1d100">d100</button>
+        </div>
+
+        <div id="chat-feed" class="chat-feed"></div>
+
+        <form id="form-chat-send" class="chat-input-form">
+          <input
+            type="text"
+            id="input-chat-message"
+            placeholder="Message or /roll 2d6+4..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-primary btn-sm">Send</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL: D&D 5E CHARACTER SHEET -->
+  <div id="modal-character-sheet" class="modal-backdrop hidden">
+    <div class="modal-panel modal-xl">
+      <div class="modal-header">
+        <h3>📜 D&amp;D 5e Character Sheet</h3>
+        <div class="modal-header-actions">
+          <span id="sheet-save-status" class="muted-sm">Synced</span>
+          <button id="btn-save-sheet" class="btn btn-success btn-sm">Save Sheet</button>
+          <button id="btn-close-sheet" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+      </div>
+      <div id="character-sheet-container" class="modal-body sheet-scroll"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SPAWN / EDIT TOKEN -->
+  <div id="modal-token" class="modal-backdrop hidden">
+    <div class="modal-panel modal-sm">
+      <div class="modal-header">
+        <h3 id="token-modal-title">♟️ Spawn Token</h3>
+        <button id="btn-close-token-modal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <form id="form-token" class="modal-body stack-form">
+        <input type="hidden" id="token-edit-id" />
+        <label>
+          <span>Token Name</span>
+          <input type="text" id="token-name" required placeholder="e.g., Thorne Oakenshield" />
+        </label>
+        <div class="form-row-2">
+          <label>
+            <span>Ring Color</span>
+            <input type="color" id="token-color" value="#d97706" />
+          </label>
+          <label>
+            <span>Size (Cells)</span>
+            <select id="token-size">
+              <option value="0.5">Tiny (0.5x)</option>
+              <option value="1" selected>Medium / Small (1x)</option>
+              <option value="2">Large (2x)</option>
+              <option value="3">Huge (3x)</option>
+              <option value="4">Gargantuan (4x)</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row-3">
+          <label>
+            <span>Current HP</span>
+            <input type="number" id="token-hp-current" value="24" />
+          </label>
+          <label>
+            <span>Max HP</span>
+            <input type="number" id="token-hp-max" value="24" />
+          </label>
+          <label>
+            <span>Armor Class</span>
+            <input type="number" id="token-ac" value="15" />
+          </label>
+        </div>
+        <label>
+          <span>Conditions (comma-separated)</span>
+          <input type="text" id="token-conditions" placeholder="e.g., Poisoned, Blessed, Prone" />
+        </label>
+        <label>
+          <span>Portrait Image (Optional)</span>
+          <input type="file" id="token-avatar-file" accept="image/*" />
+        </label>
+        <label id="token-owner-group">
+          <span>Assigned Controller</span>
+          <select id="token-owner-select"></select>
+        </label>
+        <label class="checkbox-inline dm-only">
+          <input type="checkbox" id="token-is-npc" />
+          <span>Mark as NPC / Monster</span>
+        </label>
+        <div class="modal-footer-actions">
+          <button type="button" id="btn-delete-token" class="btn btn-danger btn-sm hidden">Delete Token</button>
+          <button type="submit" class="btn btn-primary">Save Token</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE NEW MAP (DM) -->
+  <div id="modal-new-map" class="modal-backdrop hidden">
+    <div class="modal-panel modal-sm">
+      <div class="modal-header">
+        <h3>🗺️ Create New Battlemap</h3>
+        <button id="btn-close-new-map" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <form id="form-new-map" class="modal-body stack-form">
+        <label>
+          <span>Map Name</span>
+          <input type="text" id="new-map-name" required placeholder="e.g., Goblin Ambush Trail" />
+        </label>
+        <div class="form-row-2">
+          <label>
+            <span>Grid Geometry</span>
+            <select id="new-map-grid-type">
+              <option value="square">Square</option>
+              <option value="hex">Hexagonal</option>
+              <option value="none">No Grid</option>
+            </select>
+          </label>
+          <label>
+            <span>Cell Size (px)</span>
+            <input type="number" id="new-map-grid-size" value="60" min="25" max="150" />
+          </label>
+        </div>
+        <div class="form-row-2">
+          <label>
+            <span>Width (px)</span>
+            <input type="number" id="new-map-width" value="2400" min="800" max="6000" step="100" />
+          </label>
+          <label>
+            <span>Height (px)</span>
+            <input type="number" id="new-map-height" value="1800" min="600" max="6000" step="100" />
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary">Create &amp; Activate Map</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
